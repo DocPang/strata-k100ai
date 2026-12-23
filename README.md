@@ -75,6 +75,9 @@
 
 ```bash
 # 任选一个宿主机已有或光源公开仓库的海光 DTK 镜像（按实际版本替换）
+
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE_SCOPE.md)
+
 export DTK_IMAGE="image.sourcefind.cn:5000/dcu/admin/base/pytorch:2.4.1-ubuntu22.04-dtk25.04-py3.10"
 # docker pull "$DTK_IMAGE"
 ```
@@ -212,4 +215,4 @@ curl --fail http://127.0.0.1:18740/v1/chat/completions \
 - **特别鸣谢 Neon**：感谢 Neon 在核心技术路线、底层优化思路与工程落地上的慷慨支持与持续启发，项目能推进到今天的表现离不开 Neon 的帮助。
 - 感谢上游 **[Strata](https://github.com/Niko1221/Strata)**、**[llama.cpp](https://github.com/ggml-org/llama.cpp)** 与 **[Strata-rdna3](https://github.com/nicejunjie/Strata-rdna3)** 提供的开源基础。
 - 感谢 **[ISTA-DASLab](https://www.modelscope.cn/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF)** 与 **[incoai](https://huggingface.co/incoai/Qwen3.8-Flash-Next-DFlash2)** 开源的高质量量化权重与 DFlash2 草稿模型。
-- 本项目遵循 [MIT 许可证](LICENSE)；DTK/HyHAL 及各模型权重遵循其各自许可协议。
+- 本仓库由 DocPang 持有版权且有权重新许可的原创内容采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)，排除 Anthropic 及协议定义的关联方。第三方代码、上游派生内容、模型、固件和运行时保留各自许可；适用范围见 [LICENSE_SCOPE.md](LICENSE_SCOPE.md)。
