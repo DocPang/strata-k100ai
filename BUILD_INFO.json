@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "product": "strata-k100ai",
+  "version": "0.3.2",
+  "platform": "linux-x86_64-gfx928-dtk2604",
+  "container_image": "harbor.sourcefind.cn:5443/hcu/admin/base/sglang@sha256:878d317dfa18efae70516a59cc836efc77b251efbe4ca85de67171bc2c3aca68",
+  "models": {
+    "qwen3.8-flash-next": {
+      "default": {
+        "binary": "bin/strata-qwen-iq3s-r112",
+        "version": "0.1.47",
+        "revision": "R112",
+        "max_context": 262144,
+        "kv_resident": 65536,
+        "model": "IQ3_S",
+        "sha256": "102b4b412068a68588883c13a28103600d8b078785da9dcbbda34c440e9a5074",
+        "config": "configs/k100ai/qwen-iq3s-r112.template.json",
+        "launcher": "scripts/k100ai/serve-k100ai.sh qwen"
+      },
+      "fast_legacy": {
+        "binary": "bin/strata-0.1.47",
+        "version": "0.1.47",
+        "model": "IQ3_XXS",
+        "numeric_profile": "drift-accepted-fast",
+        "sha256": "bdbfd934cf605074213c78529ba3f01236381ef2252ad562ade6369d6f4056f9",
+        "launcher": "scripts/k100ai/serve-k100ai.sh qwen-iq3xxs"
+      },
+      "canonical_legacy": {
+        "binary": "bin/strata-0.1.55",
+        "version": "0.1.55",
+        "sha256": "25d4ea83b883443d0a8bc68686c72f613cd0923a2897c2f7e9063939025e904e"
+      }
+    },
+    "deepseek-v4.1-flash": {
+      "binary": "bin/strata-dsv41",
+      "sha256": "4fd967c1fa6769e60298357d55683c18e5522f6689441b12fe5a97489b3a35d6",
+      "research_final_round": 179
+    }
+  },
+  "deepseek_configs": [
+    "configs/k100ai/exl3-tp1-prod.json",
+    "configs/k100ai/exl3-tp4-prod.json",
+    "configs/k100ai/gguf-tp2-prod.json"
+  ]
+}
