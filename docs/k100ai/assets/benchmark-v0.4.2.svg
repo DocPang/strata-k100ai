@@ -1,0 +1,234 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 790" width="1120" height="790" role="img" aria-label="Strata for K100AI v0.4.2 Benchmark Overview">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="v042Blue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="v042Teal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+    <linearGradient id="v042Amber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="v042Purple" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-2%" y="-2%" width="104%" height="106%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+  </defs>
+
+  <style>
+    .title { font: 700 22px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; fill: #0f172a; }
+    .subtitle { font: 400 13px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; fill: #475569; }
+    .card-title { font: 700 16px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; fill: #0f172a; }
+    .card-sub { font: 400 11.8px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; fill: #64748b; }
+    .group-lbl { font: 600 12.5px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; fill: #334155; }
+    .bar-lbl { font: 500 11.5px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; fill: #475569; }
+    .val-old { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #64748b; }
+    .val-new { font: 700 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #0f172a; }
+    .badge-txt { font: 700 11px ui-monospace, SFMono-Regular, Menlo, monospace; fill: #ffffff; }
+    .legend { font: 500 12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; fill: #334155; }
+    .foot { font: 400 11px -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif; fill: #64748b; }
+  </style>
+
+  <rect x="0" y="0" width="1120" height="790" rx="16" fill="url(#bgGrad)"/>
+
+  <text x="36" y="42" class="title">Strata for K100AI · v0.4.2 实测性能总览</text>
+  <text x="36" y="64" class="subtitle">海光 K100AI（gfx928 · 64 GiB HBM）统一冷启动口径（C=1 单并发，temperature=0，关闭缓存，原盘权重只读）</text>
+
+  <rect x="692" y="30" width="12" height="12" rx="3" fill="#cbd5e1"/>
+  <text x="710" y="40" class="legend">历史基线</text>
+  <rect x="782" y="30" width="12" height="12" rx="3" fill="url(#v042Blue)"/>
+  <text x="800" y="40" class="legend">v0.4.2 / v0.4.1 默认无损</text>
+  <rect x="962" y="30" width="12" height="12" rx="3" fill="url(#v042Amber)"/>
+  <text x="980" y="40" class="legend">极速 / 峰值</text>
+
+  <!-- TOP LEFT CARD: Qwen3.8-Flash-Next (NEW v0.4.2) -->
+  <rect x="32" y="84" width="516" height="454" rx="14" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <text x="54" y="114" class="card-title">Qwen3.8-Flash-Next（IQ3_S · 单卡 64 GiB）</text>
+  <rect x="434" y="97" width="94" height="22" rx="11" fill="url(#v042Blue)"/>
+  <text x="481" y="112" text-anchor="middle" class="badge-txt">NEW v0.4.2</text>
+  <text x="54" y="133" class="card-sub">256K 上下文 · 24,576 专家 100% 驻留 VRAM · --prefill 8192 · 0/6 精确一致</text>
+  <line x1="54" y1="146" x2="526" y2="146" stroke="#f1f5f9" stroke-width="1.5"/>
+
+  <text x="54" y="169" class="group-lbl">长上下文冷启动 Decode（tok/s，真实自然文本，v0.4.1 → v0.4.2）</text>
+
+  <text x="54" y="194" class="bar-lbl">32K · v0.4.1</text>
+  <rect x="148" y="182" width="144" height="15" rx="4" fill="#cbd5e1"/>
+  <text x="300" y="194" class="val-old">84.6</text>
+
+  <text x="54" y="217" class="bar-lbl">32K · v0.4.2</text>
+  <rect x="148" y="205" width="208" height="18" rx="4" fill="url(#v042Blue)"/>
+  <text x="364" y="218" class="val-new">122.4 tok/s</text>
+  <rect x="464" y="205" width="58" height="18" rx="9" fill="#16a34a"/>
+  <text x="493" y="218" text-anchor="middle" class="badge-txt">+44.7%</text>
+
+  <text x="54" y="246" class="bar-lbl">128K · v0.4.1</text>
+  <rect x="148" y="234" width="129" height="15" rx="4" fill="#cbd5e1"/>
+  <text x="285" y="246" class="val-old">76.0</text>
+
+  <text x="54" y="269" class="bar-lbl">128K · v0.4.2</text>
+  <rect x="148" y="257" width="184" height="18" rx="4" fill="url(#v042Blue)"/>
+  <text x="340" y="270" class="val-new">108.2 tok/s</text>
+  <rect x="464" y="257" width="58" height="18" rx="9" fill="#16a34a"/>
+  <text x="493" y="270" text-anchor="middle" class="badge-txt">+42.4%</text>
+
+  <text x="54" y="298" class="bar-lbl">256K · v0.4.1</text>
+  <rect x="148" y="286" width="112" height="15" rx="4" fill="#cbd5e1"/>
+  <text x="268" y="298" class="val-old">65.9</text>
+
+  <text x="54" y="321" class="bar-lbl">256K · v0.4.2</text>
+  <rect x="148" y="309" width="170" height="18" rx="4" fill="url(#v042Blue)"/>
+  <text x="326" y="322" class="val-new">99.9 tok/s</text>
+  <rect x="464" y="309" width="58" height="18" rx="9" fill="#16a34a"/>
+  <text x="493" y="322" text-anchor="middle" class="badge-txt">+51.6%</text>
+
+  <line x1="54" y1="342" x2="526" y2="342" stroke="#f1f5f9" stroke-width="1.5"/>
+
+  <text x="54" y="364" class="group-lbl">6 任务多样化 Decode 与长上下文 Prefill（v0.4.2）</text>
+
+  <text x="54" y="389" class="bar-lbl">6任务均值</text>
+  <rect x="148" y="377" width="182" height="18" rx="4" fill="url(#v042Teal)"/>
+  <text x="338" y="390" class="val-new">107.2（调和 97.6）</text>
+
+  <text x="54" y="415" class="bar-lbl">6任务峰值</text>
+  <rect x="148" y="403" width="239" height="18" rx="4" fill="url(#v042Amber)"/>
+  <text x="395" y="416" class="val-new">140.6 tok/s</text>
+
+  <text x="54" y="443" class="bar-lbl">32K Prefill</text>
+  <rect x="148" y="431" width="215" height="16" rx="4" fill="url(#v042Teal)"/>
+  <text x="371" y="443" class="val-new">2,962.9 tok/s</text>
+  <text x="468" y="443" class="val-old">(11.06s)</text>
+
+  <text x="54" y="467" class="bar-lbl">256K Prefill</text>
+  <rect x="148" y="455" width="185" height="16" rx="4" fill="url(#v042Teal)"/>
+  <text x="341" y="467" class="val-new">2,552.0 tok/s</text>
+  <text x="460" y="467" class="val-old">(102.5s)</text>
+
+  <rect x="54" y="488" width="472" height="34" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <text x="68" y="509" class="card-sub">Q6_PACKED=4 · HC_Q8_PACKED=4 · ECOSPEC_ADAPT=2 · 纯文本可设 --prefill 12288</text>
+
+  <!-- TOP RIGHT CARD: DeepSeek-V4.1-Flash 2-GPU GGUF -->
+  <rect x="572" y="84" width="516" height="454" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" filter="url(#cardShadow)"/>
+  <text x="594" y="114" class="card-title">DeepSeek-V4.1-Flash（GGUF 2.00bpw · 双卡 128 GiB）</text>
+  <text x="594" y="133" class="card-sub">双卡交错 YOCO 流水线 · DSpark 投机解码 · 默认档 128 token 零差异</text>
+  <line x1="594" y1="146" x2="1066" y2="146" stroke="#f1f5f9" stroke-width="1.5"/>
+
+  <text x="594" y="170" class="group-lbl">32K Prefill 首字吞吐（tok/s，越高越好）</text>
+
+  <text x="594" y="196" class="bar-lbl">v0.3.2 基线</text>
+  <rect x="698" y="184" width="56" height="16" rx="4" fill="#cbd5e1"/>
+  <text x="762" y="196" class="val-old">512.0 (64.0s)</text>
+
+  <text x="594" y="222" class="bar-lbl">v0.4.1 无损</text>
+  <rect x="698" y="210" width="152" height="18" rx="4" fill="url(#v042Blue)"/>
+  <text x="858" y="223" class="val-new">1,393.3 (23.5s)</text>
+  <rect x="1004" y="210" width="58" height="18" rx="9" fill="#16a34a"/>
+  <text x="1033" y="223" text-anchor="middle" class="badge-txt">2.72×</text>
+
+  <text x="594" y="248" class="bar-lbl">v0.4.1 极速</text>
+  <rect x="698" y="236" width="177" height="18" rx="4" fill="url(#v042Amber)"/>
+  <text x="883" y="249" class="val-new">1,629.7 (20.1s)</text>
+  <rect x="1004" y="236" width="58" height="18" rx="9" fill="#d97706"/>
+  <text x="1033" y="249" text-anchor="middle" class="badge-txt">3.18×</text>
+
+  <line x1="594" y1="276" x2="1066" y2="276" stroke="#f1f5f9" stroke-width="1.5"/>
+
+  <text x="594" y="302" class="group-lbl">4K Prefill 首字吞吐（tok/s，越高越好）</text>
+
+  <text x="594" y="328" class="bar-lbl">v0.3.2 基线</text>
+  <rect x="698" y="316" width="85" height="16" rx="4" fill="#cbd5e1"/>
+  <text x="791" y="328" class="val-old">404.6</text>
+
+  <text x="594" y="354" class="bar-lbl">v0.4.1 无损</text>
+  <rect x="698" y="342" width="95" height="18" rx="4" fill="url(#v042Blue)"/>
+  <text x="801" y="355" class="val-new">451.8</text>
+  <rect x="1004" y="342" width="58" height="18" rx="9" fill="#0ea5e9"/>
+  <text x="1033" y="355" text-anchor="middle" class="badge-txt">+11.7%</text>
+
+  <text x="594" y="380" class="bar-lbl">v0.4.1 极速</text>
+  <rect x="698" y="368" width="175" height="18" rx="4" fill="url(#v042Amber)"/>
+  <text x="881" y="381" class="val-new">831.8 tok/s</text>
+  <rect x="1004" y="368" width="58" height="18" rx="9" fill="#d97706"/>
+  <text x="1033" y="381" text-anchor="middle" class="badge-txt">2.06×</text>
+
+  <line x1="594" y1="406" x2="1066" y2="406" stroke="#f1f5f9" stroke-width="1.5"/>
+
+  <text x="594" y="430" class="group-lbl">32K Decode 生成速度（tok/s，越高越好）</text>
+
+  <text x="594" y="456" class="bar-lbl">v0.3.2 基线</text>
+  <rect x="698" y="444" width="161" height="16" rx="4" fill="#cbd5e1"/>
+  <text x="867" y="456" class="val-old">43.99</text>
+
+  <text x="594" y="482" class="bar-lbl">v0.4.1 无损</text>
+  <rect x="698" y="470" width="188" height="18" rx="4" fill="url(#v042Teal)"/>
+  <text x="894" y="483" class="val-new">51.23 tok/s</text>
+  <rect x="1004" y="470" width="58" height="18" rx="9" fill="#16a34a"/>
+  <text x="1033" y="483" text-anchor="middle" class="badge-txt">+16.5%</text>
+
+  <rect x="594" y="500" width="472" height="22" rx="6" fill="#f8fafc"/>
+  <text x="606" y="515" class="card-sub">统一二进制 bin/strata-dsv41 · Decode CPU lane 0.0% · 128/128 零差异</text>
+
+  <!-- BOTTOM FULL-WIDTH CARD: DeepSeek-V4.1-Flash 4-GPU EXL3 -->
+  <rect x="32" y="554" width="1056" height="196" rx="14" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.5" filter="url(#cardShadow)"/>
+  <text x="54" y="584" class="card-title">DeepSeek-V4.1-Flash（EXL3 2.9bpw · 四卡 256 GiB · TP4 全显存常驻）</text>
+  <rect x="970" y="567" width="96" height="22" rx="11" fill="url(#v042Purple)"/>
+  <text x="1018" y="582" text-anchor="middle" class="badge-txt">TP4 v0.4.1</text>
+  <text x="54" y="603" class="card-sub">100% 显存常驻（0 CPU 卸载）· 1-shot 无锁 P2P Direct AllReduce · FP16 RCCL · exl3.cu 零 LDS shfl32 · DSpark c=0.2/fb=1（0 plain · exact MATCH）</text>
+  <line x1="54" y1="616" x2="1066" y2="616" stroke="#f1f5f9" stroke-width="1.5"/>
+
+  <text x="54" y="638" class="group-lbl">Prefill 首字吞吐（tok/s，越高越好）</text>
+
+  <text x="54" y="662" class="bar-lbl">32K · v0.3.2</text>
+  <rect x="148" y="650" width="99" height="16" rx="4" fill="#cbd5e1"/>
+  <text x="255" y="662" class="val-old">1,121 (29.2s)</text>
+
+  <text x="54" y="685" class="bar-lbl">32K · v0.4.1</text>
+  <rect x="148" y="673" width="198" height="18" rx="4" fill="url(#v042Purple)"/>
+  <text x="354" y="686" class="val-new">2,246.2 (14.6s)</text>
+  <rect x="464" y="673" width="58" height="18" rx="9" fill="#7c3aed"/>
+  <text x="493" y="686" text-anchor="middle" class="badge-txt">2.00×</text>
+
+  <text x="54" y="711" class="bar-lbl">4K · v0.3.2</text>
+  <rect x="148" y="699" width="89" height="16" rx="4" fill="#cbd5e1"/>
+  <text x="245" y="711" class="val-old">1,014 (4.04s)</text>
+
+  <text x="54" y="734" class="bar-lbl">4K · v0.4.1</text>
+  <rect x="148" y="722" width="128" height="18" rx="4" fill="url(#v042Blue)"/>
+  <text x="284" y="735" class="val-new">1,453.1 (2.82s)</text>
+  <rect x="464" y="722" width="58" height="18" rx="9" fill="#16a34a"/>
+  <text x="493" y="735" text-anchor="middle" class="badge-txt">+43.3%</text>
+
+  <line x1="554" y1="626" x2="554" y2="738" stroke="#f1f5f9" stroke-width="1.5"/>
+
+  <text x="580" y="638" class="group-lbl">DSpark Decode 生成速度（tok/s，越高越好）</text>
+
+  <text x="580" y="662" class="bar-lbl">v0.3.2 基线</text>
+  <rect x="684" y="650" width="80" height="16" rx="4" fill="#cbd5e1"/>
+  <text x="772" y="662" class="val-old">43.9</text>
+
+  <text x="580" y="686" class="bar-lbl">v0.4.1 均速</text>
+  <rect x="684" y="674" width="134" height="18" rx="4" fill="url(#v042Teal)"/>
+  <text x="826" y="687" class="val-new">63.6–73.3 tok/s</text>
+  <rect x="1004" y="674" width="58" height="18" rx="9" fill="#16a34a"/>
+  <text x="1033" y="687" text-anchor="middle" class="badge-txt">+67.0%</text>
+
+  <text x="580" y="712" class="bar-lbl">v0.4.1 峰值</text>
+  <rect x="684" y="700" width="200" height="18" rx="4" fill="url(#v042Amber)"/>
+  <text x="892" y="713" class="val-new">109.3 (5/5)</text>
+  <rect x="1004" y="700" width="58" height="18" rx="9" fill="#d97706"/>
+  <text x="1033" y="713" text-anchor="middle" class="badge-txt">2.49×</text>
+
+  <text x="580" y="737" class="card-sub">Plain Step 34.10 ms · Verify (T=6) 46.96 ms · Draft 5.33 ms (-13%) · 显存余量 1.5–8.7 GiB/卡</text>
+
+  <text x="36" y="774" class="foot">测试硬件：海光 K100AI（gfx928 · 64 GiB/卡），Linux x86_64 + DTK 运行时。所有权重原盘只读未改动；完整复现步骤与校验和见 docs/k100ai/INSTALL.md。</text>
+  <text x="1084" y="774" text-anchor="end" class="foot">github.com/DocPang/strata-k100ai</text>
+</svg>
