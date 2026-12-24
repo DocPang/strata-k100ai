@@ -1,5 +1,29 @@
 # 更新记录
 
+## v0.4.2 — Qwen3.8-Flash-Next 单卡 Decode 暴涨 +45%（长短上下文与 Prefill 协同版）
+
+- 新增 Qwen3.8-Flash-Next `IQ3_S` 单卡冠军二进制 `bin/strata-qwen-iq3s-v042` 与生产配置 `configs/k100ai/qwen-iq3s-v042.json`，启用 `STRATA_Q6_PACKED=4`、`STRATA_HC_Q8_PACKED=4`、`STRATA_ECOSPEC_ADAPT=2`（`DRAFT_MS=2.67`）并移除 `STRATA_PREFILL_TIMING` 隐式同步开销。
+- 单卡 `C=1` 真实文本冷启动长上下文实测（`--prefill 8192`，`24,576/24,576` 专家 100% 驻留 VRAM）：
+  - **32K**（`32,768`→`256`）：Decode **`122.4 tok/s`**（较 v0.4.1 **`+44.7%`**），Prefill **`2,962.9 tok/s`**。
+  - **128K**（`131,072`→`256`）：Decode **`108.2 tok/s`**（较 v0.4.1 **`+42.4%`**），Prefill **`2,748.0 tok/s`**。
+  - **256K**（`261,632`→`256`）：Decode **`99.9 tok/s`**（较 v0.4.1 **`+51.6%`**），Prefill **`2,552.0 tok/s`**。
+- 单卡 `C=1` 六任务多样化实测：`--prefill 8192` 达 **`107.2` 算术均值 / `97.6` 调和均值 / `140.6 tok/s` 峰值**（`--prefill 512` 达 **`107.5` / `97.9` / `140.1 tok/s`**），严格 **`0/6` 逐 token 精确一致**；纯文本部署可安全使用 `--prefill 12288`（32K Prefill 再增 `+4.4%`）。
+- DeepSeek-V4.1-Flash 双卡/四卡统一二进制 `bin/strata-dsv41` 与配置保持与 v0.4.1 一致。
+
+[发布说明](docs/k100ai/release-notes/v0.4.2.md)
+
+## v0.4.1 — DeepSeek-V4.1-Flash 双卡 + 四卡统一提速版
+
+- 统一纯净二进制 `bin/strata-dsv41` 覆盖双卡 GGUF 2.00bpw 交错 YOCO 与四卡 EXL3 2.9bpw 全显存常驻 + 无锁 P2P Direct AllReduce + `shfl32` 零 LDS 寄存器 Shuffle。
+
+[发布说明](docs/k100ai/release-notes/v0.4.1.md)
+
+## v0.4.0 — Qwen3.8-Flash-Next 全功能提速 + DeepSeek 双卡交错 YOCO
+
+- Qwen3.8-Flash-Next 接入 DFlash2 投机解码、GPU 视觉与 256K 上下文；DeepSeek-V4.1-Flash 解锁双卡交错 YOCO 流水线。
+
+[发布说明](docs/k100ai/release-notes/v0.4.0.md)
+
 ## v0.3.2 — Qwen IQ3_S 默认 256K 上下文
 
 - 默认上下文 262,144 tokens，显存 KV 驻留 65,536 tokens。

@@ -12,12 +12,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/DocPang/strata-k100ai/releases">下载 v0.4.1</a> ·
+  <a href="https://github.com/DocPang/strata-k100ai/releases">下载 v0.4.2</a> ·
   <a href="#性能总览">性能总览</a> ·
   <a href="#快速上手原生-docker-启动">快速上手</a> ·
   <a href="#生产特性">生产特性</a> ·
   <a href="docs/k100ai/INSTALL.md">完整安装与复现</a> ·
-  <a href="docs/k100ai/release-notes/v0.4.1.md">更新说明</a>
+  <a href="docs/k100ai/release-notes/v0.4.2.md">更新说明</a>
 </p>
 
 ---
@@ -26,7 +26,7 @@
 
 **Strata for K100AI** 是 [Strata](https://github.com/Niko1221/Strata) 在海光 **K100AI（gfx928 / Wave64）** 上的深度优化与生产发行版，原生提供 **OpenAI（`/v1/chat/completions`）** 与 **Anthropic（`/v1/messages`）** 双协议接口，可直接接入 Codex CLI、Claude Code、Open WebUI 等任意客户端：
 
-- **单卡 64 GiB 跑满血 `Qwen3.8-Flash-Next`（IQ3_S）**：默认开启 **GPU 多模态视觉 + 256K 上下文 + 单卡缓存复用 + 多卡共享缓存池**，32K 解码 **`84.6 tok/s`**（较 v0.3.2 提升 **`+21.2%`**），全 `24,576` 专家 100% 驻留显存，整卡仅占 **`61.1 / 65.5 GiB`**。
+- **单卡 64 GiB 跑满血 `Qwen3.8-Flash-Next`（IQ3_S）**：默认开启 **GPU 多模态视觉 + 256K 上下文 + 单卡缓存复用 + 多卡共享缓存池**，32K 冷启动解码 **`122.4 tok/s`**（较 v0.4.1 再涨 **`+44.7%`**），256K 解码 **`99.9 tok/s`**（**`+51.6%`**），6 任务均值 **`107.2–107.5 tok/s`**（峰值 **`140.6 tok/s`**，严格 `0/6` 精确一致），全 `24,576` 专家 100% 驻留显存，整卡仅占 **`61.1 / 65.5 GiB`**。
 - **双卡 128 GiB 跑 `DeepSeek-V4.1-Flash`（GGUF 2.00bpw + DSpark）**：全新双卡交错 YOCO 流水线与 5 项 `gfx928` 内核优化，32K Prefill 从 `512.0` 提升至 **`1,393.3 tok/s`**（无损默认，**`2.72×`**）/ **`1,629.7 tok/s`**（极速档，**`3.18×`**），32K Decode 达 **`51.23 tok/s`**（**`+16.5%`**）。
 - **四卡 256 GiB 跑 `DeepSeek-V4.1-Flash`（EXL3 2.9bpw + DSpark · v0.4.1 新增）**：100% 显存常驻（0 CPU 卸载）+ 1-shot 无锁 P2P Direct AllReduce + FP16 RCCL + `exl3.cu` 零 LDS 寄存器 Shuffle（`shfl32`）+ DSpark `c=0.2/fb=1`，4K Prefill **`1,453.1 tok/s`**，32K Prefill 从 `1,121` 提升至 **`2,246.2 tok/s`**（**`2.00×`**），4K/32K Decode 达 **`63.6–73.3 tok/s`**（5/5 满接受峰值 **`109.3 tok/s`**）。
 - **零黑盒、完全可从零复现**：不绑死特定私有 Docker 镜像（任意海光 DTK 镜像均可跑），不隐藏在一键脚本背后——所有模型/视觉/MTP/DSpark 出处、校验和、原生 `docker run` 启动命令全部透明给出，照抄即可复现与自由调试。
@@ -39,15 +39,16 @@
   <img src="docs/k100ai/assets/benchmark-v0.4.1.svg" alt="Strata for K100AI v0.4.1 vs v0.3.2 性能对比" width="100%">
 </p>
 
-### 1. 模型选型与核心成绩（v0.4.1 vs v0.3.2）
+### 1. 模型选型与核心成绩（v0.4.2 vs v0.4.1 / v0.3.2）
 
 > 统一冷启动口径：海光 K100AI（64 GiB/卡）、`temperature=0`、关闭 prompt/会话缓存、原盘量化权重只读未改动。
 
-| 模型 | 推荐硬件 | 量化格式 | 场景 / 档位 | v0.3.2 Prefill | **v0.4.1 Prefill** | v0.3.2 Decode | **v0.4.1 Decode** | 正确性 / 检索 |
+| 模型 | 推荐硬件 | 量化格式 | 场景 / 档位 | 基线 Prefill | **最新 Prefill** | 基线 Decode | **最新 Decode** | 正确性 / 检索 |
 | :--- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | :---: |
-| **Qwen3.8-Flash-Next** | **1× K100AI** | IQ3_S | **32K** (`32,768`→`256`) | 2,823.1 tok/s | **3,177.4 tok/s** (`+12.5%`) | 69.8 tok/s | **84.6 tok/s** (`+21.2%`) | 3/3 精确通过 |
-| **Qwen3.8-Flash-Next** | **1× K100AI** | IQ3_S | **128K** (`131,072`→`256`) | — | **2,944.5 tok/s** | — | **76.0 tok/s** | 3/3 精确通过 |
-| **Qwen3.8-Flash-Next** | **1× K100AI** | IQ3_S | **256K** (`261,632`→`256`) | 2,362.9 tok/s | **2,713.1 tok/s** (`+14.8%`) | 64.3 tok/s | **65.9 tok/s** (`+2.5%`) | 3/3 精确通过 |
+| **Qwen3.8-Flash-Next** (`v0.4.2`) | **1× K100AI** | IQ3_S | **32K** (`32,768`→`256`) | 2,823.1 tok/s | **2,962.9 tok/s** (`--prefill 8192`) | 84.6 (`v0.4.1`) | **122.4 tok/s** (`+44.7%`) | 100% 专家常驻 · 0 漂移 |
+| **Qwen3.8-Flash-Next** (`v0.4.2`) | **1× K100AI** | IQ3_S | **128K** (`131,072`→`256`) | — | **2,748.0 tok/s** | 76.0 (`v0.4.1`) | **108.2 tok/s** (`+42.4%`) | 100% 专家常驻 · 0 漂移 |
+| **Qwen3.8-Flash-Next** (`v0.4.2`) | **1× K100AI** | IQ3_S | **256K** (`261,632`→`256`) | 2,362.9 tok/s | **2,552.0 tok/s** | 65.9 (`v0.4.1`) | **99.9 tok/s** (`+51.6%`) | 100% 专家常驻 · 0 漂移 |
+| **Qwen3.8-Flash-Next** (`v0.4.2`) | **1× K100AI** | IQ3_S | **6 任务多样化** (`C=1`, 384 tok) | — | **2,559.6 tok/s** (8K) | — | **107.2 / 97.6 harm**（峰 `140.6`） | **0/6 逐 token 精确一致** |
 | **DeepSeek-V4.1-Flash** | **2× K100AI** | GGUF 2.00bpw | **32K 无损默认** | 512.0 tok/s | **1,393.3 tok/s** (`2.72×`) | 43.99 tok/s | **51.23 tok/s** (`+16.5%`) | 128/128 零差异 |
 | **DeepSeek-V4.1-Flash** | **2× K100AI** | GGUF 2.00bpw | **32K 极速档** | 512.0 tok/s | **1,629.7 tok/s** (`3.18×`) | 43.99 tok/s | 42.96–48.94 tok/s | 4K 达 831.8 tok/s |
 | **DeepSeek-V4.1-Flash** | **4× K100AI** | EXL3 2.9bpw | **TP4 全显存常驻（4K / 32K）** | 1,014 / 1,121 | **1,453.1 / 2,246.2 tok/s** (`2.00×`) | 43.9 tok/s | **63.6–73.3 tok/s**（峰值 `109.3`） | 0 plain · exact `MATCH` |
@@ -101,9 +102,9 @@ export DTK_IMAGE="image.sourcefind.cn:5000/dcu/admin/base/pytorch:2.4.1-ubuntu22
 默认参数已调优为：**GPU 视觉 + 262,144 上下文（64K KV 驻留）+ 单卡缓存复用 + 共享会话目录 + `--prefill 8192`**（腾出 3.5 GiB 显存余量，全部 24,576 专家 100% 驻留 VRAM）：
 
 ```bash
-export REL_DIR=/data/strata-k100ai-v0.4.0
+export REL_DIR=/data/strata-k100ai-v0.4.2
 export ASSETS_DIR=/data/k100ai-assets/qwen3.8-flash-next-iq3-s
-export HOTCACHE_DIR=/data/strata-hotcache/v040
+export HOTCACHE_DIR=/data/strata-hotcache/v042
 mkdir -p "$REL_DIR/logs" "$HOTCACHE_DIR"
 
 docker run -d --name strata-qwen-hcu0 \
@@ -118,7 +119,7 @@ docker run -d --name strata-qwen-hcu0 \
   -v "$HOTCACHE_DIR:/data/sessions" \
   --entrypoint /bin/bash \
   "$DTK_IMAGE" \
-  -lc 'exec python3 -m serve.server --engine strata --config /app/configs/k100ai/qwen-iq3s-v040.json --host 0.0.0.0 --port 18740 --slot-save-path /data/sessions'
+  -lc 'exec python3 -m serve.server --engine strata --config /app/configs/k100ai/qwen-iq3s-v042.json --host 0.0.0.0 --port 18740 --slot-save-path /data/sessions'
 ```
 
 > **显存调优经验**：实测如果通过 `--expert-cache auto` 卸载部分冷专家到内存，引擎会退出 `zero-doorbell graph` 导致解码直接掉一半（`78.3 → 35.5 tok/s`）。把 `--prefill` 从 `20480` 降到 `8192` 可直接释放 `3.4 GiB` 显存，不卸载任何专家即可稳跑 1080p 视觉与 256K 上下文。

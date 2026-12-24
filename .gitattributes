@@ -11,6 +11,7 @@ bin/strata-0.1.47 binary
 bin/strata-0.1.55 binary
 bin/strata-qwen-iq3s-r112 binary
 bin/strata-dsv41 binary
+bin/strata-qwen-iq3s-v042 binary
 data/k100ai-qwen-iq3s-draft-vocab-zh60k.bin binary
 data/k100ai-qwen-iq3s-rocblas.txt -text
 

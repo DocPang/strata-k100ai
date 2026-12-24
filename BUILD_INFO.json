@@ -1,20 +1,21 @@
 {
   "schema": 1,
   "product": "strata-k100ai",
-  "version": "0.3.2",
+  "version": "0.4.2",
   "platform": "linux-x86_64-gfx928-dtk2604",
   "container_image": "harbor.sourcefind.cn:5443/hcu/admin/base/sglang@sha256:878d317dfa18efae70516a59cc836efc77b251efbe4ca85de67171bc2c3aca68",
   "models": {
     "qwen3.8-flash-next": {
       "default": {
-        "binary": "bin/strata-qwen-iq3s-r112",
-        "version": "0.1.47",
-        "revision": "R112",
+        "binary": "bin/strata-qwen-iq3s-v042",
+        "version": "0.4.2",
+        "revision": "v0.4.2-p13",
         "max_context": 262144,
         "kv_resident": 65536,
+        "prefill_chunk": 8192,
         "model": "IQ3_S",
-        "sha256": "102b4b412068a68588883c13a28103600d8b078785da9dcbbda34c440e9a5074",
-        "config": "configs/k100ai/qwen-iq3s-r112.template.json",
+        "sha256": "a64fb8bd266b0846d47e3f909409fcc13198709381331e3e3cc4649104724a9d",
+        "config": "configs/k100ai/qwen-iq3s-v042.json",
         "launcher": "scripts/k100ai/serve-k100ai.sh qwen"
       },
       "fast_legacy": {
