@@ -1,5 +1,14 @@
 # 更新记录
 
+## v0.4.2-qwen4（2026-12-25）— 新增 Qwen4-35B-A3B `q4lite` 实验归档与 SGLang 生产选型建议
+
+- 新增 **Qwen4-35B-A3B-Balanced（Strata `q4lite`）** 在海光 K100AI（`gfx928`，DTK 26.10）上的 17 文件统一优化补丁 `patches/k100ai/qwen4-q4lite/strata-q4lite-gfx928-opt.patch`、512 簇球面 k-means 离线建表脚本 `scripts/k100ai/build_flashhead_v2.py` 与完整技术评估文档 `docs/k100ai/QWEN4_Q4LITE.md`。
+- 单卡 `C=1` 实测（`oa_prompts.txt` 5 条 Prompt，`--gen 150`，`temperature=0`）：
+  - **Plain 无投机**：`56.48 → 71.42–71.77 tok/s`（**`+27.1%`**）。
+  - **最终无损推荐栈**（`STRATA_Q4_GRAPH=1` + 512 簇 MTP-only `FlashHead P=32` + `STRATA_SPEC_NGRAM=1`）：`K=1` 达 **`91.19 tok/s`**（`step1=0.715`，峰 **`97.36`**），`K=2` 达 **`91.01 tok/s`**（峰 **`102.19 tok/s`**），严格 **`5/5 IDENTICAL`（150/150 bit-exact）**；`--kv int8` 验证 `5/5 IDENTICAL`。
+  - 默认关闭 `STRATA_FLASHHEAD_TARGET` 与 `STRATA_ATTN_LANECELL`（已实证存在中文词漏召回或浮点归约顺序漂移）。
+- **明确生产选型结论**：在 64 GiB K100AI 上部署 Qwen4-35B-A3B，**生产环境强烈建议直接使用 [SGLang R41（DocPang/k100ai-sglang-qwen4-35b）](https://github.com/DocPang/k100ai-sglang-qwen4-35b)**（INT8/BF16 精度更高、`C=8` 多并发 `248.4 tok/s`、1M 上下文 100% NIAH、`1.35M–1.59M` L1 KV 与 4K 视觉/Agent 全功能完备）；本仓库 `q4lite` 补丁仅作为单并发低延迟与底层算子参考归档。
+
 ## v0.4.2 — Qwen3.8-Flash-Next 单卡 Decode 暴涨 +45%（长短上下文与 Prefill 协同版）
 
 - 新增 Qwen3.8-Flash-Next `IQ3_S` 单卡冠军二进制 `bin/strata-qwen-iq3s-v042` 与生产配置 `configs/k100ai/qwen-iq3s-v042.json`，启用 `STRATA_Q6_PACKED=4`、`STRATA_HC_Q8_PACKED=4`、`STRATA_ECOSPEC_ADAPT=2`（`DRAFT_MS=2.67`）并移除 `STRATA_PREFILL_TIMING` 隐式同步开销。

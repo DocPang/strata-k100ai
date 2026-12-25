@@ -18,6 +18,7 @@
 <p align="center">
   <a href="https://github.com/DocPang/strata-k100ai/releases">下载 v0.4.2</a> ·
   <a href="#性能总览">性能总览</a> ·
+  <a href="#4-qwen4-35b-a3bq4lite-实验分支-vs-sglang-r41-生产推荐">Qwen4 评估与选型</a> ·
   <a href="#快速上手原生-docker-启动">快速上手</a> ·
   <a href="#生产特性">生产特性</a> ·
   <a href="docs/k100ai/INSTALL.md">完整安装与复现</a> ·
@@ -33,6 +34,7 @@
 - **1× K100AI（64 GiB）· `Qwen3.8-Flash-Next`（IQ3_S · `v0.4.2` 全面提速）**：启用 `Q6_PACKED=4`、`HC_Q8_PACKED=4` 与 `EcoSpec` 自适应投机窗口，**32K 冷启动解码达 `122.4 tok/s`**（较 v0.4.1 **`+44.7%`**），**128K 达 `108.2 tok/s`**（**`+42.4%`**），**256K 达 `99.9 tok/s`**（**`+51.6%`**），6 任务均值 **`107.2–107.5 tok/s`**（峰值 **`140.6 tok/s`**，严格 **`0/6` 精确一致**）；32K Prefill **`2,962.9 tok/s`**，全 `24,576` 专家 100% 驻留显存，支持 **GPU 多模态视觉 + 256K 上下文 + 多卡共享缓存池**。
 - **2× K100AI（128 GiB）· `DeepSeek-V4.1-Flash`（GGUF 2.00bpw + DSpark）**：全新双卡交错 YOCO 流水线与 5 项 `gfx928` 内核优化，32K Prefill 从 `512.0` 提升至 **`1,393.3 tok/s`**（无损默认，**`2.72×`**）/ **`1,629.7 tok/s`**（极速档，**`3.18×`**），32K Decode 达 **`51.23 tok/s`**（**`+16.5%`**）。
 - **4× K100AI（256 GiB）· `DeepSeek-V4.1-Flash`（EXL3 2.9bpw + DSpark）**：100% 显存常驻（0 CPU 卸载）+ 1-shot 无锁 P2P Direct AllReduce + FP16 RCCL + `exl3.cu` 零 LDS 寄存器 Shuffle（`shfl32`）+ DSpark `c=0.2/fb=1`，4K Prefill **`1,453.1 tok/s`**，32K Prefill 从 `1,121` 提升至 **`2,246.2 tok/s`**（**`2.00×`**），4K/32K Decode 达 **`63.6–73.3 tok/s`**（5/5 满接受峰值 **`109.3 tok/s`**）。
+- **1× K100AI（64 GiB）· `Qwen4-35B-A3B`（Strata `q4lite` 4-bit 实验归档 · ⚠️ 生产建议直接用 SGLang）**：通过 Wave64 算子融合 + 512 簇无损 MTP `FlashHead` + CPU `n-gram` 草稿，单卡 `C=1` 无损 Decode 达 **`91.19 tok/s`**（`K=2` 峰值 **`102.19 tok/s`**，150/150 bit-exact）；但 K100AI 64 GiB 场景下 **生产部署 Qwen4-35B-A3B 强烈建议直接使用 [SGLang R41（DocPang/k100ai-sglang-qwen4-35b）](https://github.com/DocPang/k100ai-sglang-qwen4-35b)**（INT8/BF16 精度更高、`C=8` 多并发 `248.4 tok/s`、1M 上下文 100% NIAH 与 4K 视觉/Agent 全功能完备），详见 [Qwen4 完整评估与补丁](docs/k100ai/QWEN4_Q4LITE.md)。
 - **零黑盒、完全可从零复现**：不绑死特定私有 Docker 镜像（任意海光 DTK 镜像均可跑），不隐藏在一键脚本背后——所有模型/视觉/MTP/DSpark 出处、校验和、原生 `docker run` 启动命令全部透明给出，照抄即可复现与自由调试。
 
 ---
@@ -75,6 +77,20 @@
 | **GPU 视觉理解** | `512×512` **`2.67 s`** · `1920×1080` **`9.28 s`** | `strata-vision-hip`（GPU 编码），高分辨率稳定 `200 OK`、零 OOM |
 | **单卡缓存复用** | Turn 1 `1.66 s` → Turn 2 **`0.54 s`** | 命中 `2,220 / 2,246` tokens，解码 **`93.1 tok/s`** |
 | **双卡共享缓存池** | 跨卡恢复 **`0.99 s`** · 粘性路由 **`0.42 s`** | `HCU0` 落盘 `257 MB` 至 tmpfs → `HCU1` 命中 `2,241 / 2,267` tokens |
+
+### 4. Qwen4-35B-A3B（`q4lite` 实验分支 vs SGLang R41 生产推荐）
+
+> **选型结论（重要）**：在 64 GiB 海光 K100AI 上部署 `Qwen4-35B-A3B`，**生产环境强烈建议直接使用 [SGLang R41（DocPang/k100ai-sglang-qwen4-35b）](https://github.com/DocPang/k100ai-sglang-qwen4-35b)**。Strata `q4lite`（4-bit Balanced，`~24.5 GiB` 总显存）仅保留为单并发（`C=1`）低延迟与 `gfx928` 底层算子/FlashHead 实验参考，不推荐替代 SGLang 上生产。
+
+| 维度 / 场景 | Strata `q4lite`（`4-bit` · 最终无损栈） | SGLang R41 `No-Spec`（`EXPERTS-INT8`） | SGLang R41 `DFlash2 bs=6`（`EXPERTS-INT8`） | 结论 |
+| :--- | ---: | ---: | ---: | :--- |
+| **`C=1` 无投机 Plain Decode** | **`71.42–71.77 tok/s`**（`+27.1%` vs 基线） | `57.0–59.0 tok/s` | — | `q4lite` 4-bit 裸解码快约 `+22%` |
+| **`C=1` 中文问答 / OA 投机** | **`91.19 tok/s`**（`K=1` 峰 `97.36`；`K=2` 均 `91.01` 峰 **`102.19`**） | `57.9 tok/s` | `49.1 tok/s`（`AL=1.52`） | 仅单流纯文本中文短问答 `q4lite` 更快 |
+| **`C=1` 代码 / 数学推理投机** | `~91 tok/s`（受限于单层 MTP） | `59.0 tok/s` | **`109.7 tok/s`**（EN code）/ **`139.2 tok/s`**（MATH） | 高可预测任务 SGLang DFlash2 反超 |
+| **`C=8` 多并发吞吐** | 单流引擎，无 Continuous Batching | **`248.4 tok/s`**（ZH chat）/ **`239.9 tok/s`**（ZH think） | **`230.7 tok/s`** E2E / **`287.8 tok/s`** Decode | 多并发场景 SGLang 全面碾压 |
+| **精度 / 上下文 / 多模态** | 4-bit · 无 4K VL · 轻量 CLI | **INT8/BF16 · `1.59M` L1 KV · 完整 OpenAI/Agent** | **INT8/BF16 · `1.35M` L1 KV · 1M NIAH 100% + 4K VL** | 64 GiB 显存下首选 SGLang R41 |
+
+完整 A/B 历程（Wave 2–6A → 512 簇无损 `FlashHead` → CPU `n-gram` + `K=1/2/3` 扫描 → `--kv int8` 与 `LANECELL` 一致性排查）见 **[Qwen4-35B-A3B 优化归档与选型文档](docs/k100ai/QWEN4_Q4LITE.md)**。
 
 ---
 
@@ -185,7 +201,25 @@ docker run -d --name strata-dsv41-tp4 \
   -lc 'exec python3 -m serve.server --engine strata --config /app/configs/k100ai/exl3-tp4-v041.json --host 0.0.0.0 --port 18098 --no-api-key'
 ```
 
-### 4. 一条命令验证 API
+### 4. Qwen4-35B-A3B（`q4lite` 实验补丁复现 · 生产请改用 SGLang）
+
+> 生产部署请直接前往 **[DocPang/k100ai-sglang-qwen4-35b](https://github.com/DocPang/k100ai-sglang-qwen4-35b)**。如需研究或复现本仓库的 `q4lite` 单卡 `C=1` 无损加速栈（`91.19 tok/s` 均值 / `102.19 tok/s` 峰值，150/150 bit-exact）：
+
+```bash
+# 1. 在上游 Strata-main 源码树应用 17 文件 gfx928 补丁并编译
+git apply patches/k100ai/qwen4-q4lite/strata-q4lite-gfx928-opt.patch
+cmake -S engine/src/q4lite -B build-q4lite-gfx928 -DCMAKE_BUILD_TYPE=Release -DGPU_TARGETS=gfx928
+cmake --build build-q4lite-gfx928 -j$(nproc)
+
+# 2. 离线生成 512 簇 FlashHead 索引表（2.1 MB，默认仅用于 MTP，100% 无损）
+python3 scripts/k100ai/build_flashhead_v2.py /path/to/head_s8.bin /path/to/flashhead_v2_512.bin 512 40
+
+# 3. 启动单并发无损栈（推荐 --spec-k 1 或 2）
+STRATA_Q4_GRAPH=1 STRATA_FLASHHEAD=/path/to/flashhead_v2_512.bin STRATA_FLASHHEAD_P=32 STRATA_SPEC_NGRAM=1 \
+  ./build-q4lite-gfx928/q4_bench --model /path/to/Qwen4-35B-A3B-Balanced --spec-k 1 --gen 150
+```
+
+### 5. 一条命令验证 API
 
 ```bash
 # 健康检查（应看到 "loaded": true, "images": true, "max_context": 262144）
@@ -217,6 +251,8 @@ curl --fail http://127.0.0.1:18740/v1/chat/completions \
 
 - **[完整安装与从零复现指南](docs/k100ai/INSTALL.md)**：DTK 镜像选择、全部模型/视觉/MTP/DSpark 出处与校验和、原生启动命令
 - **[运行、调优与多卡共享缓存池指南](docs/k100ai/RUNTIME.md)**：参数调优、显存策略、多卡共享缓存池部署、视觉与 API 示例
+- **[Qwen4-35B-A3B（`q4lite`）优化归档与 SGLang 选型评估](docs/k100ai/QWEN4_Q4LITE.md)**：`gfx928` 17 文件补丁、512 簇无损 `FlashHead`、A/B 基准与生产选型建议（推荐直接用 [SGLang R41](https://github.com/DocPang/k100ai-sglang-qwen4-35b)）
+- **[v0.4.2 详细更新说明](docs/k100ai/release-notes/v0.4.2.md)**：Qwen3.8-Flash-Next 单卡 Decode 暴涨 `+45%` 完整实测与调优边界
 - **[v0.4.1 详细更新说明](docs/k100ai/release-notes/v0.4.1.md)**：DeepSeek-V4.1-Flash 双卡 GGUF + 四卡 EXL3 统一提速版完整对照与启动配置
 - **[v0.4.0 详细更新说明](docs/k100ai/release-notes/v0.4.0.md)**：完整改动清单、同口径性能对照表、显存策略实测与升级说明
 - **[全部文档索引](docs/k100ai/README.md)**：源码复现、验证记录与历史版本归档
