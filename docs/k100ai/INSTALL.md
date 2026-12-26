@@ -1,6 +1,6 @@
-# 完整安装与从零复现指南（v0.4.0）
+# 完整安装与从零复现指南（v0.4.2）
 
-[返回首页](../../README.md) · [运行与多卡缓存池](RUNTIME.md) · [v0.4.0 更新说明](release-notes/v0.4.0.md)
+[返回首页](../../README.md) · [运行与多卡缓存池](RUNTIME.md) · [v0.4.2 更新说明](release-notes/v0.4.2.md)
 
 本指南面向**从零开始部署与复现**的工程师。所有外部权重、视觉投影、投机解码草稿头均有明确出处与校验和；全程使用**原生命令**，不隐藏在一键黑盒脚本后，方便按实际机器路径与显存自由修改。
 
@@ -42,19 +42,27 @@ docker pull "$DTK_IMAGE"
 
 ---
 
-## 3. 获取 v0.4.0 发布包
+## 3. 获取 v0.4.2 仓库与 Release Assets
+
+仓库 `bin/` 已直接内置核心推理二进制（`strata-qwen-iq3s-v042`、`strata-dsv41` 等）；体积超过 100 MiB 的 `strata-vision-hip` 与 `dflash2.q4.pack` 通过 `v0.4.2` GitHub Release Assets 提供：
 
 ```bash
-export REL_DIR=/data/strata-k100ai-v0.4.0
-mkdir -p "$REL_DIR" && cd "$REL_DIR"
+export REL_DIR=/data/strata-k100ai-v0.4.2
+export ASSETS_DIR=/data/k100ai-assets/qwen3.8-flash-next-iq3-s
+mkdir -p "$REL_DIR/bin" "$ASSETS_DIR"
 
-# 从 GitHub Release 下载 v0.4.0 发布包并校验（具体文件名以 Release 页为准）
-# https://github.com/DocPang/strata-k100ai/releases
+# 1. 克隆或解压 v0.4.2 仓库到 $REL_DIR
+# 2. 从 v0.4.2 Release 页面下载以下两个大文件资产并校验：
+#    - strata-vision-hip-k100ai.tar.gz（解压到 $REL_DIR/bin/strata-vision-hip，赋予 +x）
+#    - dflash2.q4.pack（放到 $ASSETS_DIR/dflash2.q4.pack）
+tar -xzf /tmp/strata-vision-hip-k100ai.tar.gz -C "$REL_DIR/bin"
+chmod +x "$REL_DIR/bin/strata-vision-hip"
 ```
 
-解压后核心目录包含：
-- `bin/`：引擎二进制（`strata`、`strata-vision-hip`、`strata-dsv41`、`dflash2.q4.pack`）
-- `configs/k100ai/`：Qwen 与 DeepSeek 的原生 JSON 配置模板
+准备完成后核心目录包含：
+- `bin/`：引擎二进制（`strata-qwen-iq3s-v042`、`strata-vision-hip`、`strata-dsv41`）
+- `configs/k100ai/`：Qwen（`qwen-iq3s-v042.json`）与 DeepSeek（`gguf-tp2-v041.json`、`exl3-tp4-v041.json`）原生 JSON 配置
+- `data/`：内置词表与专家画像（`k100ai-qwen-iq3s-draft-vocab-zh60k.bin`、`k100ai-qwen-iq3s-rocblas.txt`、`expert-profile.bin`）
 - `serve/`、`tools/`：OpenAI/Anthropic API 服务与资产转换工具
 - `session-manager/`、`sticky-router/`：多卡共享缓存池组件
 
@@ -66,7 +74,8 @@ mkdir -p "$REL_DIR" && cd "$REL_DIR"
 
 ```bash
 export ASSETS_DIR=/data/k100ai-assets/qwen3.8-flash-next-iq3-s
-mkdir -p "$ASSETS_DIR"/{model/IQ3_S,pack/iq3s,mtp/source,mtp/rt}
+mkdir -p "$ASSETS_DIR"/{IQ3_S,packs/iq3s,mtp/source,mtp-local-rt-r1}
+cp -n "$REL_DIR/data/expert-profile.bin" "$ASSETS_DIR/expert-profile.bin"
 ```
 
 ### 4.1 下载主权重与视觉投影 `mmproj`
@@ -78,27 +87,27 @@ MS_BASE="https://www.modelscope.cn/models/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO
 
 # 主模型分片 1（54.8 GB）
 curl -fL --retry 5 -C - \
-  -o "$ASSETS_DIR/model/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf" \
+  -o "$ASSETS_DIR/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf" \
   "$MS_BASE/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf"
 
 # 主模型分片 2（28.8 GB）
 curl -fL --retry 5 -C - \
-  -o "$ASSETS_DIR/model/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf" \
+  -o "$ASSETS_DIR/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf" \
   "$MS_BASE/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf"
 
 # 视觉投影 mmproj（866 MB，开启 GPU 视觉必需）
 curl -fL --retry 5 -C - \
-  -o "$ASSETS_DIR/model/IQ3_S/mmproj-Qwen3.8-Flash-Next-BF16.gguf" \
+  -o "$ASSETS_DIR/mmproj-Qwen3.8-Flash-Next-BF16.gguf" \
   "$MS_BASE/mmproj-Qwen3.8-Flash-Next-BF16.gguf"
 ```
 
 校验 SHA-256：
 
 ```bash
-cd "$ASSETS_DIR/model/IQ3_S"
+cd "$ASSETS_DIR"
 cat <<'EOF' | sha256sum -c -
-4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3  Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf
-316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113  Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf
+4c1eb2ceb4915e1192f4f386021897bde56a97f40a0bb78bb86465e0f7d2aca3  IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf
+316b46f3a2dbd68c900f43136ab9449f9dcc3725dfd8c794847c204bc161e113  IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00002-of-00002.gguf
 b1a82259702816a5330d7bd7607cd9676b11780e79ff7348c21103ff3ce49bd0  mmproj-Qwen3.8-Flash-Next-BF16.gguf
 EOF
 ```
@@ -112,14 +121,14 @@ docker run --rm \
   -w /app \
   --entrypoint python3 "$DTK_IMAGE" \
   tools/iq_pack.py \
-  --gguf /assets/model/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf \
-  --out /assets/pack/iq3s \
+  --gguf /assets/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf \
+  --out /assets/packs/iq3s \
   --experts-bin
 ```
 
 ### 4.3 准备投机解码资产（DFlash2 + MTP + Draft 词表）
 
-- **DFlash2 草稿模型出处**：[Hugging Face · incoai/Qwen3.8-Flash-Next-DFlash2](https://huggingface.co/incoai/Qwen3.8-Flash-Next-DFlash2)（发布包已附带量化打包好的 `bin/dflash2.q4.pack`，也可从该仓库自行转换）
+- **DFlash2 草稿模型出处**：[Hugging Face · incoai/Qwen3.8-Flash-Next-DFlash2](https://huggingface.co/incoai/Qwen3.8-Flash-Next-DFlash2)（可直接从 `v0.4.2` Release Assets 下载预打包的 `dflash2.q4.pack` 放到 `$ASSETS_DIR/dflash2.q4.pack`，SHA-256 `4a42b98220ea7880664002c8edda1563aecbae754b762a2e2f31b2b91ee93ecd`）
 - **MTP 草稿层出处**：[ModelScope · Qwen/Qwen3.8-Flash-Next](https://modelscope.cn/models/Qwen/Qwen3.8-Flash-Next/files)（通过 HTTP Range 仅下载 MTP 张量，无需下载完整 BF16 主模型）
 - **Draft 词表出处**：
   - 通用词表：[Niko1221/Strata `draft_vocab.bin`](https://github.com/Niko1221/Strata/blob/c62d5e3a15b40ea51c96aae9e8d36928965f53ab/data/draft_vocab.bin)
@@ -145,7 +154,7 @@ docker run --rm \
 docker run --rm \
   -v "$REL_DIR:/app:ro" -v "$ASSETS_DIR:/assets" -w /app \
   --entrypoint python3 "$DTK_IMAGE" \
-  tools/mtp_rt.py --gguf /assets/mtp/mtp-q2_0.gguf --out /assets/mtp/rt
+  tools/mtp_rt.py --gguf /assets/mtp/mtp-q2_0.gguf --out /assets/mtp-local-rt-r1
 ```
 
 ---
@@ -179,7 +188,7 @@ docker run --rm -e HF_ENDPOINT=https://hf-mirror.com \
 默认启用：**GPU 视觉 + 262,144 上下文（64K KV 驻留）+ 单卡缓存复用 + 共享会话目录 + `--prefill 8192`**（全 `24,576` 专家 100% 驻留 VRAM，整卡约 `61.1 / 65.5 GiB`）：
 
 ```bash
-export HOTCACHE_DIR=/data/strata-hotcache/v040
+export HOTCACHE_DIR=/data/strata-hotcache/v042
 mkdir -p "$REL_DIR/logs" "$HOTCACHE_DIR"
 
 docker run -d --name strata-qwen-hcu0 \
@@ -194,7 +203,7 @@ docker run -d --name strata-qwen-hcu0 \
   -v "$HOTCACHE_DIR:/data/sessions" \
   --entrypoint /bin/bash \
   "$DTK_IMAGE" \
-  -lc 'exec python3 -m serve.server --engine strata --config /app/configs/k100ai/qwen-iq3s-v040.json --host 0.0.0.0 --port 18740 --slot-save-path /data/sessions'
+  -lc 'exec python3 -m serve.server --engine strata --config /app/configs/k100ai/qwen-iq3s-v042.json --host 0.0.0.0 --port 18740 --slot-save-path /data/sessions'
 ```
 
 > 如需多卡共享缓存池，按同样命令再起 `renderD129`（端口 `18741`）并挂载同一个 `$HOTCACHE_DIR`，再启动宿主机 `session_manager.py` 与 `sticky_router.py`，完整步骤见 [运行与多卡缓存池指南](RUNTIME.md)。
@@ -231,7 +240,7 @@ docker run -d --name strata-dsv41-tp2 \
   -e STRATA_DS4_ROUTER_F16=1 \
   --entrypoint /bin/bash \
   "$DTK_IMAGE" \
-  -lc 'exec python3 -m serve.server --engine strata --config /app/configs/k100ai/gguf-tp2-v040.json --host 0.0.0.0 --port 18097 --no-api-key'
+  -lc 'exec python3 -m serve.server --engine strata --config /app/configs/k100ai/gguf-tp2-v041.json --host 0.0.0.0 --port 18097 --no-api-key'
 ```
 
 > **切至极速吞吐档**（32K Prefill `1,629.7 tok/s`，4K Prefill 最高 `831.8 tok/s`）：只需把上面命令中的 `-e DS4_YOCO=1` 改为 `-e DS4_YOCO=2`（短提示场景可同时把配置内 `--prefill-chunk` 从 `2048` 改为 `1024`）。
