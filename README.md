@@ -170,7 +170,8 @@ docker run -d --name strata-dsv41-tp2 \
   -w /app \
   -v /opt/hyhal:/opt/hyhal:ro \
   -v "$REL_DIR:/app:ro" \
-  -v /data/models/dsv41-2.00:/models:ro \
+  -v "$REL_DIR/logs:/app/run" \
+  -v /data/models/dsv41-2.00:/data/models/dsv41-2.00:ro \
   -e DS4_PROF=0 -e DS4_YOCO=1 -e DS4_YOCO_INTERLEAVE=1 \
   -e DS4_ATTN_SLAB=1024 -e DS4_ATTN_SPLIT=1 -e STRATA_DS4_DSPARK_FALLBACK_VERIFY=1 \
   --entrypoint /bin/bash \
@@ -192,7 +193,8 @@ docker run -d --name strata-dsv41-tp4 \
   -w /app \
   -v /opt/hyhal:/opt/hyhal:ro \
   -v "$REL_DIR:/app:ro" \
-  -v /data/models/dsv41-exl3-2.9bpw:/models:ro \
+  -v "$REL_DIR/logs:/app/run" \
+  -v /data/models/dsv41-exl3-2.9bpw:/data/models/dsv41-exl3-2.9bpw:ro \
   -e NCCL_P2P_LEVEL=SYS -e STRATA_DS4_AR_P2P=1 -e DS4_AR_RCCL_F16=1 \
   -e STRATA_DS4_ROUTER_F16=1 -e DS4_CPU_NUMA_NODES=0 -e DS4_NUMA_INTERLEAVE=0 \
   -e STRATA_DS4_DENSE_MMAC928_M128=0 -e DS4_ATTN_SLAB=1024 -e STRATA_DS4_DSPARK_FALLBACK_VERIFY=1 \
