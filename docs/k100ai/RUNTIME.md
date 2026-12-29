@@ -1,6 +1,6 @@
-# 运行、调优与多卡共享缓存池指南（v0.4.0）
+# 运行、调优与多卡共享缓存池指南（v0.4.2）
 
-[返回首页](../../README.md) · [安装与复现](INSTALL.md) · [v0.4.0 更新说明](release-notes/v0.4.0.md)
+[返回首页](../../README.md) · [安装与复现](INSTALL.md) · [v0.4.2 更新说明](release-notes/v0.4.2.md)
 
 ---
 
@@ -20,9 +20,9 @@
 | :--- | :--- | :--- |
 | `--max-context` | `262144` | 最大上下文窗口（256K），无需轻易缩减 |
 | `--kv` / `--kv-resident` | `int8` / `65536` | 64K KV 常驻显存，超出部分从 pinned RAM 流式换入 |
-| `--prefill` | `8192` | 显存紧张时优先调此项（`8192` 省下 3.4 GiB）；不开启视觉时可调回 `20480` |
+| `--prefill` | `8192` | 默认推荐（省下 3.4 GiB 稳跑视觉）；纯文本关闭视觉时最高可调至 `12288`，切勿调至 `16384+`（会挤出专家导致 Decode 腰斩） |
 | `--expert-cache` | `24576` | **强烈建议保持 `24576` 全驻留**，避免退出零门铃图导致 Decode 腰斩 |
-| `--prompt-cache` / `--conversation-cache-mib` | `8` / `32768` | 控制主机内存中的提示词与多轮会话缓存容量 |
+| `--prompt-cache` / `--conversation-cache-mib` | `8` / `24576` | 控制主机内存中的提示词与多轮会话缓存容量 |
 | `--vision` | 开启 | 配合配置内 `vision.gpu: true` 启用 `strata-vision-hip` GPU 视觉编码 |
 
 ---
@@ -45,9 +45,9 @@ sticky_router.py  (按会话粘性优先路由回原卡，原卡忙时自动漂�
 ### 原生启动步骤（双卡示例：`HCU0` + `HCU1`）
 
 ```bash
-export REL_DIR=/data/strata-k100ai-v0.4.0
-export HOTCACHE_DIR=/data/strata-hotcache/v040     # 建议挂载在 tmpfs / 内存盘
-export SESSION_DIR=/data/strata-sessions/v040      # SSD 冷归档目录
+export REL_DIR=/data/strata-k100ai-v0.4.2
+export HOTCACHE_DIR=/data/strata-hotcache/v042     # 建议挂载在 tmpfs / 内存盘
+export SESSION_DIR=/data/strata-sessions/v042      # SSD 冷归档目录
 mkdir -p "$REL_DIR/logs" "$HOTCACHE_DIR" "$SESSION_DIR"
 
 # 1. 先按 INSTALL.md 启动两个引擎容器：
@@ -57,23 +57,21 @@ mkdir -p "$REL_DIR/logs" "$HOTCACHE_DIR" "$SESSION_DIR"
 
 # 2. 启动两张卡各自的 session_manager
 python3 "$REL_DIR/session-manager/session_manager.py" \
-  --host 127.0.0.1 --port 18760 \
-  --upstream http://127.0.0.1:18740 \
-  --session-dir "$SESSION_DIR" --hotcache-dir "$HOTCACHE_DIR" \
-  --max-hotcache-gb 50 --max-disk-gb 500 \
+  --engine-port 18740 --listen-port 18760 \
+  --slot-dir "$HOTCACHE_DIR" --cold-dir "$SESSION_DIR" \
+  --hot-slots 16 --hot-budget-mib 51200 \
   > "$REL_DIR/logs/mgr-hcu0.log" 2>&1 &
 
 python3 "$REL_DIR/session-manager/session_manager.py" \
-  --host 127.0.0.1 --port 18761 \
-  --upstream http://127.0.0.1:18741 \
-  --session-dir "$SESSION_DIR" --hotcache-dir "$HOTCACHE_DIR" \
-  --max-hotcache-gb 50 --max-disk-gb 500 \
+  --engine-port 18741 --listen-port 18761 \
+  --slot-dir "$HOTCACHE_DIR" --cold-dir "$SESSION_DIR" \
+  --hot-slots 16 --hot-budget-mib 51200 \
   > "$REL_DIR/logs/mgr-hcu1.log" 2>&1 &
 
 # 3. 启动统一粘性路由入口（对外暴露 18768）
 python3 "$REL_DIR/sticky-router/sticky_router.py" \
   --host 0.0.0.0 --port 18768 \
-  --backends hcu0=http://127.0.0.1:18760,hcu1=http://127.0.0.1:18761 \
+  --ports 18760,18761 --gpus 0,1 \
   > "$REL_DIR/logs/sticky.log" 2>&1 &
 ```
 
