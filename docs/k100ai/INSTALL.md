@@ -135,6 +135,10 @@ docker run --rm \
   - 中文 60K 词表：[nicejunjie/Strata-rdna3 `draft_vocab_zh60k.bin`](https://github.com/nicejunjie/Strata-rdna3/blob/7df6538d6c886093df39d74b36ed0a3396bf9467/rdna3/draft_vocab_zh60k.bin)（已内置于仓库 `data/`）
 
 ```bash
+# 0. 先在宿主机拉取固定版本的 llama.cpp gguf-py（tools/mtp_pack.py 与 tools/mtp_rt.py 依赖 Q2_0=42；
+#    若已有 v0.2.1 转换好的 mtp-q2_0.gguf / mtp-local-rt-r1 可直接复用，跳过以下转换步骤）
+bash "$REL_DIR/scripts/k100ai/fetch-llama-gguf-py.sh" "$REL_DIR"
+
 # 拉取并转换 MTP runtime
 docker run --rm -e STRATA_SOURCE=modelscope \
   -v "$REL_DIR:/app:ro" -v "$ASSETS_DIR:/assets" -w /app \
@@ -222,7 +226,8 @@ docker run -d --name strata-dsv41-tp2 \
   -w /app \
   -v /opt/hyhal:/opt/hyhal:ro \
   -v "$REL_DIR:/app:ro" \
-  -v "$DS_DIR:/models:ro" \
+  -v "$REL_DIR/logs:/app/run" \
+  -v "$DS_DIR:/data/models/dsv41-2.00:ro" \
   -e DS4_PROF=0 \
   -e DS4_YOCO=1 \
   -e DS4_YOCO_INTERLEAVE=1 \
